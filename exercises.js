@@ -51,7 +51,7 @@ const Exercises = (() => {
     for (const [t, d] of [['A', 30], ['B', 40]]) el.querySelector(`[data-check="${t}"]`).onclick = () => {
       const want = need(d, STOCK), wrong = [], first = !tries[t];
       tries[t] = (tries[t] || 0) + 1;
-      for (const k of Object.keys(want)) { const i = $(`q${t}-${k}`), ok = i.value.trim() !== '' && +i.value === want[k]; i.classList.toggle('wrong', !ok); i.classList.toggle('right', ok); if (!ok) wrong.push(k); }
+      for (const k of Object.keys(want)) { const i = $(`q${t}-${k}`), ok = i.value.trim() !== '' && +i.value === want[k]; i.classList.toggle('wrong', !ok); i.setAttribute('aria-invalid', !ok); i.classList.toggle('right', ok); if (!ok) wrong.push(k); }
       const v = $('v' + t);
       if (!wrong.length) { verdict(v, true, `You assemble ${want.assembly} units, because ${STOCK.done} of the ${d} are already in stock.`); record(t, first ? 1 : tries[t] === 2 ? 0.7 : 0.4, 2); $('tryout').hidden = !saved(1).done; }
       else if (tries[t] === 1) verdict(v, false, wrong.includes('assembly') ? 'Start with the finished goods: demand minus stock gives the units to assemble. All parts depend on that number.' : 'Check the marked fields. Units to assemble × quantity per unit − stock.');
@@ -88,7 +88,7 @@ const Exercises = (() => {
     const lot = () => {
       const q = +$('lot').value, share = setup / q, max = setup + run;
       $('ol').textContent = q;
-      set($('lotview'), `<p class="big">${(share + run).toFixed(share + run < 10 ? 2 : 1)} min <small>per shaft</small></p><div class="stack" role="img" aria-label="${share.toFixed(1)} minutes setup share and ${run} minutes processing per shaft"><i class="run" style="width:${100 * run / max}%"></i><i class="set" style="width:${100 * share / max}%"></i></div><div class="key"><span><i style="background:var(--p100)"></i>Processing ${run} min</span><span><i style="background:var(--accent)"></i>Setup share ${share.toFixed(2)} min</span></div>`);
+      set($('lotview'), `<p class="big">${(share + run).toFixed(share + run < 10 ? 2 : 1)} min <small>per shaft</small></p><div class="stack" role="img" aria-label="${share.toFixed(1)} minutes setup share and ${run} minutes processing per shaft"><i class="run" style="width:${100 * run / max}%"></i><i class="set" style="width:${100 * share / max}%"></i></div><div class="key"><span><i style="background:var(--p100)"></i>Processing ${run} min</span><span><i style="background:var(--line);outline:1px solid var(--ink)"></i>Setup share ${share.toFixed(2)} min</span></div>`);
     };
     $('lot').oninput = lot; lot();
     $('rb').onclick = () => {

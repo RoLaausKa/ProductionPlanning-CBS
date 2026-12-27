@@ -1,12 +1,12 @@
 /* One student does all five exercises in a browser. Needs playwright and a running test server. */
-const { chromium } = require('playwright'), assert = require('assert'), URL0 = process.argv[2] || 'http://localhost:8080', OUT = process.env.SHOTS;
+const { chromium } = require('playwright'), assert = require('assert'), URL0 = process.argv[2] || 'http://localhost:8080', OUT = process.env.SHOTS, CODE = process.env.CODE || 'test';
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1366, height: 768 } }), errs = [];
   p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   const shot = n => OUT && p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
   await p.goto(URL0 + '/#exercise-1'); await shot('signin');
   await p.fill('#code', 'nope'); await p.fill('#nick', 'Gear <i>Greta'); await p.click('#signin button'); await p.waitForFunction(() => document.getElementById('inerr').textContent);
-  await p.fill('#code', 'test'); await p.click('#signin button'); await p.waitForSelector('.stores');
+  await p.fill('#code', CODE); await p.click('#signin button'); await p.waitForSelector('.stores');
   const fill = async (t, o) => { for (const [k, v] of Object.entries(o)) await p.fill(`#q${t}-${k}`, String(v)); };
   await fill('A', { assembly: 30, shaft: 24, roller: 30, bracket: 48, bearing: 40, screw: 20 }); await p.click('[data-check=A]'); await p.click('[data-check=A]'); await shot('ex1');
   await fill('A', { assembly: 26, shaft: 20, roller: 26, bracket: 40, bearing: 32, screw: 4 }); await p.click('[data-check=A]');

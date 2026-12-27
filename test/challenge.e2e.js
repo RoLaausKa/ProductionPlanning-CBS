@@ -1,14 +1,15 @@
 /* Six groups, one watching student and the host play the whole challenge on a shortened clock.
-   Start the server with FAST='plan: .15, run: .35, recap: .15, weekIn: .28'. */
-const { chromium } = require('playwright'), assert = require('assert'), U = process.argv[2] || 'http://localhost:8080', OUT = process.env.SHOTS;
+   Start the server with FAST='plan: .15, run: .35, recap: .15, weekIn: .28'.
+   Against the published page: give its address, CODE and PASSWORD of a separate test workshop, and PATCH with the same text as FAST. */
+const { chromium } = require('playwright'), assert = require('assert'), U = process.argv[2] || 'http://localhost:8080', OUT = process.env.SHOTS, CODE = process.env.CODE || 'test';
 (async () => {
   const b = await chromium.launch(), errs = [], t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a);
-  const page = async (hash, w = 1366) => { const p = await (await b.newContext({ viewport: { width: w, height: 768 } })).newPage(); p.on('pageerror', e => errs.push(e.stack)); await p.goto(U + hash); return p; };
+  const page = async (hash, w = 1366) => { const p = await (await b.newContext({ viewport: { width: w, height: 768 } })).newPage(); if (process.env.PATCH) await p.route('**/model.js', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace('plan: 4, run: 12, recap: 4, weekIn: 10', process.env.PATCH) }); }); p.on('pageerror', e => errs.push(e.stack)); await p.goto(U + hash); return p; };
   const shot = (p, n) => OUT && p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
-  const join = async nick => { const p = await page('/#challenge'); await p.fill('#code', 'test'); await p.fill('#nick', nick); await p.click('#signin button'); await p.waitForSelector('#challenge h1'); return p; };
+  const join = async nick => { const p = await page('/#challenge'); await p.fill('#code', CODE); await p.fill('#nick', nick); await p.click('#signin button'); await p.waitForSelector('#challenge h1'); return p; };
   const names = ['Gear Heads', 'Lean Machine', '<b>Bold</b>', 'Kanban Kings', 'Just in Time', 'Bottleneck Busters'];
-  const host = await page('/#host'); await host.fill('#hcode', 'test'); await host.fill('#hpw', 'wrong'); await host.click('#hostin button'); await host.waitForFunction(() => document.getElementById('hinerr').textContent);
-  await host.fill('#hpw', 'test-password'); await host.click('#hostin button'); await host.waitForSelector('[data-do=start]');
+  const host = await page('/#host'); await host.fill('#hcode', CODE); await host.fill('#hpw', 'wrong'); await host.click('#hostin button'); await host.waitForFunction(() => document.getElementById('hinerr').textContent);
+  await host.fill('#hpw', process.env.PASSWORD || 'test-password'); await host.click('#hostin button'); await host.waitForSelector('[data-do=start]');
   const desks = await Promise.all(names.map(async (n, i) => { const p = await join('Player ' + i); await p.fill('#tname', n); await p.click('#newteam button'); await p.waitForFunction(() => /Your group/.test(document.body.innerText)); return p; }));
   const viewer = await join('Watcher'); await viewer.click('[data-join]:has-text("Lean Machine")'); await viewer.waitForFunction(() => /Your group: Lean/.test(document.body.textContent)); await shot(viewer, 'lobby');
   assert.equal(await viewer.locator('#newteam').count(), 0);

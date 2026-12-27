@@ -14,7 +14,7 @@
   function home() {
     set($('home'), `<header class="hero"><div><h1>Planning & Control</h1><p>From the finished design to goods issue: plan, release and steer a small factory.</p></div><img src="art/product-assembled.svg" alt="Guide roller, the product of the factory"></header>
       <div class="wrap"><div class="row between"><p>You are signed in as <b>${esc(Store.me.nick)}</b>.</p><button id="out">Sign out</button></div><h2>Exercises</h2><div class="tiles">${Exercises.LIST.map((x, i) => {
-        const r = Exercises.saved(i + 1); return `<a href="#exercise-${i + 1}"><img src="art/${['product-exploded', 'station-turning', 'delivery', 'station-milling', 'issue-breakdown'][i]}.svg" alt=""><b>${i + 1}. ${x.title}</b><span>${r ? (r.done ? `Done: ${r.score} of 100` : 'Started') : 'Open'}</span></a>`; }).join('')}<a href="#challenge" class="chal"><img src="art/issue-rush.svg" alt=""><b>Challenge</b><span>Three rounds, group against group</span></a></div></div>`);
+        const r = Exercises.saved(i + 1); return `<a href="#exercise-${i + 1}"><img src="art/${['product-exploded', 'station-turning', 'delivery', 'station-milling', 'issue-breakdown'][i]}.svg" alt=""><b><span class="badge">${i + 1}</span>${x.title}</b><span>${r ? (r.done ? `Done: ${r.score} of 100` : 'Started') : 'Open'}</span></a>`; }).join('')}<a href="#challenge" class="chal"><img src="art/issue-rush.svg" alt=""><b>Challenge</b><span>Three rounds, group against group</span></a></div></div>`);
     $('out').onclick = () => { Store.signOut(); route(); };
   }
   function route() {
