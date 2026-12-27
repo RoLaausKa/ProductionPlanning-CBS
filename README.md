@@ -33,7 +33,7 @@ To use another server, offer the same five functions there (see `backend/demo.js
 
 ## Change the content
 
-Product, routings, times, costs, orders, disruptions and the length of the phases are in `model.js`, the numbers of exercises 1, 3 and 5 in `exercises.js`, the drawings in `art/`. The product, times and prices are invented for teaching.
+Product, routings, times, costs, orders, disruptions and the length of the phases are in `model.js`, the numbers of exercises 1, 3 and 5 in `exercises.js`, the drawings in `art/`. The logos `art/logo-cbs.png` and `art/logo-kit.png` come unchanged from the school's PowerPoint template; the rights belong to the Carl Benz School and the KIT. The product, times and prices are invented for teaching.
 
 ## Tests
 
