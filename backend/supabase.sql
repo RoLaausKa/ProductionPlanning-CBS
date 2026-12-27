@@ -133,9 +133,13 @@ do $$
 declare f text;
 begin
   foreach f in array array['ws_join(text,text,text,text)', 'ws_team(text,text,text,text,text,boolean)', 'ws_put(text,text,text,text,text,jsonb)', 'ws_list(text,text[],text)', 'ws_host(text,text,text,text,jsonb)'] loop
-    execute 'revoke all on function public.' || f || ' from public';
+    execute 'revoke all on function public.' || f || ' from public, authenticated';
     execute 'grant execute on function public.' || f || ' to anon';
   end loop;
 end $$;
+alter table workshop.session enable row level security;
+alter table workshop.team enable row level security;
+alter table workshop.player enable row level security;
+alter table workshop.record enable row level security;
 revoke all on all tables in schema workshop from public;
 revoke all on all functions in schema workshop from public;
