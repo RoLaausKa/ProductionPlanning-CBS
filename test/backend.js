@@ -1,0 +1,41 @@
+/* Checks the storage rules: node test/backend.js, or with PGDATABASE set against Postgres. */
+const assert = require('assert'), { call } = require('./server.js');
+const C = 'TEST', tok = x => (x + '-token-0123456789abcdef'), pl = x => 'player-' + x;
+const as = (x, extra) => ({ p_code: C, p_player: pl(x), p_token: tok(x), ...extra });
+const bad = async (msg, p) => assert.rejects(p, e => { assert.equal(e.message, msg); return true; });
+const list = async (kinds, key = null) => (await call('ws_list', { p_code: C, p_kinds: kinds, p_key: key })).records;
+const host = (action, key = null, data = null, pw = 'test-password') => call('ws_host', { p_code: C, p_password: pw, p_action: action, p_key: key, p_data: data });
+(async () => {
+  await bad('wrong_code', call('ws_join', { ...as('ann'), p_code: 'NOPE', p_nick: 'Ann' }));
+  await call('ws_join', as('ann', { p_nick: ' Ann ' }));
+  await bad('name_taken', call('ws_join', as('bob', { p_nick: 'ANN' })));
+  await bad('bad_name', call('ws_join', as('bob', { p_nick: 'B' })));
+  await call('ws_join', as('bob', { p_nick: "Bob's <b>" }));
+  await bad('not_signed_in', call('ws_join', { ...as('ann', { p_nick: 'Hacker' }), p_token: tok('bob') }));
+  await call('ws_put', as('ann', { p_kind: 'score', p_key: pl('ann') + ':1', p_data: { score: 90 } }));
+  await bad('not_allowed', call('ws_put', as('bob', { p_kind: 'score', p_key: pl('ann') + ':1', p_data: { score: 0 } })));
+  await bad('not_allowed', call('ws_put', as('bob', { p_kind: 'control', p_key: 'challenge', p_data: {} })));
+  await bad('not_allowed', call('ws_put', as('bob', { p_kind: 'factory', p_key: 'team-1', p_data: {} })));
+  await bad('no_group', call('ws_team', as('ann', { p_team: 'team-9', p_name: null, p_desk: false })));
+  await call('ws_team', as('ann', { p_team: 'team-1', p_name: 'Cranks', p_desk: true }));
+  await bad('name_taken', call('ws_team', as('bob', { p_team: 'team-2', p_name: 'cranks', p_desk: true })));
+  await call('ws_team', as('bob', { p_team: 'team-1', p_name: null, p_desk: false }));
+  assert.equal((await list(['team']))[0].data.desk, pl('ann'));
+  await call('ws_team', as('bob', { p_team: 'team-1', p_name: null, p_desk: true }));
+  assert.equal((await list(['team']))[0].data.desk, pl('bob'));
+  await call('ws_put', as('bob', { p_kind: 'factory', p_key: 'team-1', p_data: { t: 5 } }));
+  await call('ws_put', as('ann', { p_kind: 'result', p_key: 'team-1:0', p_data: { result: 1 } }));
+  await bad('not_allowed', call('ws_put', as('ann', { p_kind: 'result', p_key: 'team-2:0', p_data: {} })));
+  assert.equal((await list(['factory'], 'team-1')).length, 1); assert.equal((await list(['factory'], 'team-2')).length, 0);
+  for (let i = 2; i <= 6; i++) { await call('ws_join', as('p' + i, { p_nick: 'Player ' + i })); await call('ws_team', as('p' + i, { p_team: 'team-' + i, p_name: 'Group ' + i, p_desk: true })); }
+  await call('ws_join', as('p7', { p_nick: 'Player 7' }));
+  await bad('full', call('ws_team', as('p7', { p_team: 'team-7', p_name: 'Group 7', p_desk: true })));
+  await bad('wrong_password', host('check', null, null, 'nope'));
+  await host('check'); await host('control', null, { startAt: 1 });
+  assert.deepEqual((await list(['control']))[0].data, { startAt: 1 });
+  await host('remove_team', 'team-1'); await host('remove_player', pl('ann'));
+  assert.equal((await list(['factory', 'result', 'score'])).length, 0);
+  assert.equal((await list(['player'])).find(p => p.key === pl('bob')).data.team, null);
+  assert.ok(!JSON.stringify(await list(['player', 'team', 'control'])).includes('token'));
+  console.log('backend rules ok');
+})().catch(e => { console.error(e); process.exit(1); });

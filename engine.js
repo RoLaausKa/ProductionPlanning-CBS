@@ -8,9 +8,9 @@ const Engine = (() => {
 
   function create(round, group) {
     const s = {
-      v: 1, round, group, t: 0, end: R[round].days * M.shift, over: false,
+      v: 2, round, group, t: 0, end: R[round].days * M.shift, over: false,
       orders: [], wos: [], stations: {}, fired: [], pending: null, scrapDone: false,
-      materialUntil: {}, cost: { wip: 0, extra: 0, events: 0 }, decisions: [], log: [], gantt: [], wip: [[0, 0]],
+      materialUntil: {}, estimate: {}, cost: { wip: 0, extra: 0, events: 0 }, decisions: [], log: [], gantt: [], wip: [[0, 0]],
     };
     for (const m of M.stations) s.stations[m.id] = {
       queue: [], cur: null, phase: null, rem: 0, total: 0, last: null, rule: 'manual',
@@ -171,6 +171,7 @@ const Engine = (() => {
   function decide(s, choice) {
     const e = R[s.round].events[s.pending], o = e.options[choice];
     s.cost.events += o.cost;
+    if (o.range) s.estimate[e.station || e.product] = o.range.map(m => s.t + m);
     if (e.type === 'breakdown') s.stations[e.station].downUntil = s.t + o.minutes;
     if (e.type === 'slow') Object.assign(s.stations[e.station], { slowUntil: s.t + o.minutes, slow: e.speed });
     if (e.type === 'material') s.materialUntil[e.product] = s.t + o.minutes;
@@ -178,6 +179,19 @@ const Engine = (() => {
     s.decisions.push([e.title, o.label]);
     note(s, 'alert', `${e.title}: ${o.label.toLowerCase()}`);
     s.pending = null;
+  }
+
+  /* Name of a disruption that makes the finish time of an order uncertain, or null. */
+  function uncertain(s, o) {
+    const open = s.wos.filter(w => w.no === o.no && w.state !== 'done');
+    if ((s.materialUntil[o.product] || 0) > s.t && open.some(w => w.item === 'assembly' && w.op === 0)) return 'bearings are late';
+    for (const { id, name } of M.stations) {
+      const m = s.stations[id];
+      if (!open.some(w => route(w).slice(w.op).some(r => r[0] === id))) continue;
+      if (m.downUntil > s.t) return `${name.toLowerCase()} has stopped`;
+      if (m.slowUntil > s.t) return `${name.toLowerCase()} is slower`;
+    }
+    return null;
   }
 
   const wipCount = s => s.wos.reduce((n, w) => n + (w.state === 'queued' || w.state === 'running'), 0);
@@ -244,6 +258,6 @@ const Engine = (() => {
   }
   const check = str => { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 46656; return h.toString(36); };
 
-  return { create, step, release, decide, setRule, toFront, setExtra, sorted, blocked, kpis, minRemaining, clock, dur, resultCode, readCode, wo, order, item, route, opTime, wipCount, at };
+  return { create, step, release, decide, setRule, toFront, setExtra, sorted, blocked, uncertain, kpis, minRemaining, clock, dur, resultCode, readCode, wo, order, item, route, opTime, wipCount, at };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

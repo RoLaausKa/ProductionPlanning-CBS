@@ -3,49 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guide roller factory</title>
-<meta name="claude:search" content="A classroom factory simulation game for production planning and control. Four groups each run the same small factory: they release work orders, sequence the queues at five stations, react to disruptions and ship customer orders. Shows stations, an order pool, a Gantt chart and a teacher page that compares the groups.">
+<title>Planning &amp; Control workshop</title>
+<meta name="claude:search" content="A workshop page for production planning and control: five short individual exercises on requirements, routings, backward scheduling, work order release and buffers, then a challenge where up to six groups run the same small factory over three rounds with a shared clock and a leaderboard.">
+<link rel="icon" href="art/part-bearing.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<main id="start" hidden>
-  <header class="band">
-    <h1>Guide roller factory</h1>
-    <p>Turn a finished design into shipped products. You release the work orders, decide the sequence and keep the factory running.</p>
-  </header>
-  <section class="band">
-    <h2>Which group are you?</h2>
-    <div id="groups" class="pick"></div>
-    <h2>Which round?</h2>
-    <div id="rounds" class="pick rounds"></div>
-    <div class="row"><button id="go" class="primary">Start round</button><button id="again" hidden>Start again from Monday</button></div>
-  </section>
-  <section class="band tint">
-    <h2>How it works</h2>
-    <ol class="steps">
-      <li><b>Order pool</b> Every customer order needs four work orders: shaft, roller, brackets and assembly. Nothing happens until you release them.</li>
-      <li><b>Factory</b> A released work order follows its routing from station to station. Move a job to the front or choose a sequencing rule.</li>
-      <li><b>Setup</b> Each station is set up again when the part changes. Two jobs with the same part in a row need only one setup.</li>
-      <li><b>Goods issue</b> Assembly needs all parts of its order. After test and packing the order ships.</li>
-    </ol>
-    <h3>How your result is calculated</h3>
-    <div class="scroll"><table id="costs"></table></div>
-    <p><a href="#teacher">Teacher page: compare the groups</a></p>
-  </section>
-</main>
+<p id="offline" role="status" hidden>No connection. You can keep working, results are sent as soon as the WiFi is back.</p>
+<main id="home" hidden></main>
+<main id="exercise" hidden></main>
+<main id="challenge" hidden></main>
+<main id="host" hidden></main>
 
 <main id="factory" hidden>
   <header id="bar">
     <div id="who"></div>
-    <div id="clock" aria-live="off"></div>
-    <div id="controls">
-      <button id="play" class="primary">Start</button>
-      <div id="speeds" role="group" aria-label="Speed"></div>
-    </div>
+    <div id="clock"></div>
+    <div id="controls"><button id="play" class="primary">Start</button><div id="speeds" role="group" aria-label="Speed"></div></div>
     <dl id="kpis"></dl>
     <button id="leave">Leave</button>
   </header>
+  <p id="deskbar" hidden></p>
   <p id="banner" role="status" hidden></p>
   <div id="board">
     <section id="pool"><h2>Order pool</h2><div id="orders"></div></section>
@@ -62,27 +40,16 @@
   </div>
 </main>
 
-<main id="teacher" hidden>
-  <header class="band"><h1>Compare the groups</h1><p>At the end of a round every group gets a result code. Paste all codes here, one per line.</p></header>
-  <section class="band">
-    <label for="codes">Result codes</label>
-    <textarea id="codes" rows="5" spellcheck="false" placeholder="PPS-…"></textarea>
-    <p id="codeErr" role="status"></p>
-    <div id="compare"></div>
-    <h2>Questions for the discussion</h2>
-    <ul>
-      <li>Which group had the fewest work orders in the factory? How long was its throughput time?</li>
-      <li>Which station was the bottleneck? What happened to the other stations when it stopped?</li>
-      <li>When was express service worth its price, and when was it not?</li>
-      <li>What did you give up when you grouped jobs to save setups?</li>
-    </ul>
-    <p><a href="#start">Back to the start page</a></p>
-  </section>
-</main>
-
 <dialog id="dlg"></dialog>
+<script src="config.js"></script>
 <script src="model.js"></script>
 <script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="backend/demo.js"></script>
+<script src="ui.js"></script>
+<script src="store.js"></script>
+<script src="factory.js"></script>
+<script src="exercises.js"></script>
+<script src="challenge.js"></script>
+<script src="main.js"></script>
 </body>
 </html>
