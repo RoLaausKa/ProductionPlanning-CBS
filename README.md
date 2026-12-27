@@ -1,5 +1,7 @@
 # ProductionPlanning-CBS
 
+Published at https://planning.roberts-campus.de (GitHub Pages; the file `CNAME` holds the address).
+
 Learn how to control a whole factory: the web page for a five-hour workshop on production planning and control. Students do five short exercises on their own, then up to six groups run the same small factory over three rounds and compare their results.
 
 ## Pages
