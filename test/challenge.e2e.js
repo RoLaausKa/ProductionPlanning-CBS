@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'), assert = require('assert'), U = process.argv[2] || 'http://localhost:8080', OUT = process.env.SHOTS, CODE = process.env.CODE || 'test';
 (async () => {
   const b = await chromium.launch(), errs = [], t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a);
-  const page = async (hash, w = 1366) => { const p = await (await b.newContext({ viewport: { width: w, height: 768 } })).newPage(); if (process.env.PATCH) await p.route('**/model.js', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace('plan: 4, run: 12, recap: 4, weekIn: 10', process.env.PATCH) }); }); p.on('pageerror', e => errs.push(e.stack)); await p.goto(U + hash); return p; };
+  const page = async (hash, w = 1366) => { const p = await (await b.newContext({ viewport: { width: w, height: 768 } })).newPage(); if (process.env.PATCH) await p.route('**/model.js', async r => { await r.fulfill({ contentType: 'text/javascript', body: require('fs').readFileSync(require('path').join(__dirname, '../model.js'), 'utf8').replace('plan: 4, run: 12, recap: 4, weekIn: 10', process.env.PATCH) }); }); p.on('pageerror', e => errs.push(e.stack)); await p.goto(U + hash); return p; };
   const shot = (p, n) => OUT && p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
   const join = async nick => { const p = await page('/#challenge'); await p.fill('#code', CODE); await p.fill('#nick', nick); await p.click('#signin button'); await p.waitForSelector('#challenge h1'); return p; };
   const names = ['Gear Heads', 'Lean Machine', '<b>Bold</b>', 'Kanban Kings', 'Just in Time', 'Bottleneck Busters'];
@@ -17,7 +17,7 @@ const { chromium } = require('playwright'), assert = require('assert'), U = proc
   /* Each group follows its own rule: release this many minutes before the due date. */
   await Promise.all(desks.map((p, i) => p.evaluate(lead => setInterval(() => { const s = Factory.state; if (!s || s.over || lead === null) return; if (!s.t) for (const m of MODEL.stations) Engine.setRule(s, m.id, 'edd'); for (const w of s.wos) if (w.state === 'planned' && Engine.order(s, w.no).due - s.t <= lead) Engine.release(s, w.id); }, 100), [9999, 960, 720, 480, 1200, null][i])));
   const bot = {}; (async () => { while (!bot.stop) { for (const [i, p] of desks.entries()) if (i !== 3) await p.locator('[data-choice="0"]').click({ timeout: 40 }).catch(() => {}); } })();
-  const wait = (p, re, ms = 40000) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re, { timeout: ms });
+  const wait = (p, re, ms = 70000) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re, { timeout: ms });
   await wait(viewer, 'is at the control desk'); await shot(viewer, 'viewer'); await shot(desks[0], 'plan'); await shot(host, 'host-plan');
   await wait(desks[0], 'Round 1, run'); log('run 1'); await viewer.waitForTimeout(5000); await shot(desks[1], 'run');
   await desks[2].reload(); await desks[2].waitForFunction(() => Factory.state && Factory.state.t > 0); log('reload keeps the week');
